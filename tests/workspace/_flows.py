@@ -186,3 +186,174 @@ def create_event(case, cal, country, title, description, days=20, link=None) -> 
 
 def due_text(days: int) -> str:
     return agenda_date(due(days))
+
+
+# --------------------------------------------------------------------- drive
+import base64  # noqa: E402
+
+from pages.workspace.workspace_documenter_page import WorkspaceDocumenterPage  # noqa: E402
+from pages.workspace.workspace_drive_page import WorkspaceDrivePage  # noqa: E402
+
+_PNG_1X1 = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+
+
+def make_png(tmp_path, name: str) -> str:
+    """Writes a harmless 1x1 PNG (70 bytes) the test itself owns."""
+    path = tmp_path / name
+    path.write_bytes(base64.b64decode(_PNG_1X1))
+    return str(path)
+
+
+def open_drive(case, page) -> WorkspaceDrivePage:
+    perform_login(case, page)
+    drv = WorkspaceDrivePage(page)
+    case.action("Navigating to Workspace > Drive (My Drive root)", kind="navigate")
+    drv.goto()
+    return drv
+
+
+def drive_clear_selection(case, drv):
+    """A just-created item is auto-selected, which hides New folder/Upload."""
+    if drv.tool("Clear selection").is_visible():
+        case.click(drv.tool("Clear selection"), "'Clear selection' toolbar button")
+
+
+def drive_new_folder_dialog(case, drv):
+    drive_clear_selection(case, drv)
+    case.click(drv.tool("New folder"), "'New folder' toolbar button")
+    wait_for_content(drv.name_input, timeout=10000)
+
+
+def drive_create_folder(case, drv, name) -> bool:
+    drive_new_folder_dialog(case, drv)
+    case.fill(drv.name_input, name, "folder name field")
+    case.click(drv.dialog_primary_button, "'Create' button")
+    return drv.wait_row(name)
+
+
+def drive_select(case, drv, name):
+    if not drv.is_selected(name):
+        case.click(drv.name_cell(name), f"'{name[:40]}' row")
+
+
+def drive_open_folder(case, drv, name) -> bool:
+    case.action(f"Double-clicking folder '{name[:40]}' to open it", kind="click")
+    drv.name_cell(name).dblclick()
+    waited = 0
+    while waited < 40000 and (not drv.crumbs() or drv.crumbs()[-1] != name):
+        drv.page.wait_for_timeout(250)
+        waited += 250
+    drv.wait_listing()
+    return bool(drv.crumbs()) and drv.crumbs()[-1] == name
+
+
+def drive_upload(case, drv, path) -> bool:
+    import os
+    drive_clear_selection(case, drv)
+    case.action(f"Uploading {os.path.basename(path)} through the Upload file input", kind="type")
+    drv.upload_input.set_input_files(path)
+    # Staging can take over a minute to list a 70-byte upload.
+    return drv.wait_row(os.path.basename(path), 120000)
+
+
+def drive_search(case, drv, term) -> list:
+    """Runs a Drive search and waits for the listing to change (results
+    arrive a few seconds after the dialog closes). Returns the names listed."""
+    before = drv.names()
+    drive_clear_selection(case, drv)
+    case.click(drv.tool("Search files"), "'Search files' toolbar button")
+    wait_for_content(drv.search_input, timeout=10000)
+    case.fill(drv.search_input, term, "Drive search field")
+    case.click(drv.search_button, "'Search' button")
+    wait_for_content(drv.tool("Clear search filter"), timeout=20000)
+    waited = 0
+    while waited < 25000 and drv.names() == before and not drv.empty_state.count():
+        drv.page.wait_for_timeout(500)
+        waited += 500
+    drv.page.wait_for_timeout(1000)
+    return drv.names()
+
+
+def drive_rename(case, drv, old, new) -> bool:
+    drive_select(case, drv, old)
+    case.click(drv.tool("Rename"), "'Rename' toolbar button")
+    wait_for_content(drv.name_input, timeout=15000)
+    drv.wait_name_prefilled(old)  # the dialog fills the current name in after it opens
+    case.fill(drv.name_input, new, "new name field")
+    case.click(drv.dialog_primary_button, "'Save' button")
+    return drv.wait_row(new)
+
+
+def drive_delete(case, drv, name, confirm=True):
+    drive_select(case, drv, name)
+    case.click(drv.tool("Delete"), "'Delete' toolbar button")
+    wait_for_content(drv.confirm_dialog, timeout=20000)
+    text = drv.confirm_dialog.first.inner_text().replace("\n", " | ")
+    case.click(drv.dialog_button("Yes" if confirm else "No"), f"'{'Yes' if confirm else 'No'}' button")
+    drv.wait_no_dialog(15000)
+    return text
+
+
+# ------------------------------------------------------------- tp documenter
+def open_documenter(case, page) -> WorkspaceDocumenterPage:
+    perform_login(case, page)
+    doc = WorkspaceDocumenterPage(page)
+    case.action("Navigating to Workspace > TP Documenter (Local File)", kind="navigate")
+    doc.goto()
+    wait_for_content(doc.table_rows, timeout=30000)
+    return doc
+
+
+def open_economic_research(case, page) -> WorkspaceDocumenterPage:
+    perform_login(case, page)
+    doc = WorkspaceDocumenterPage(page)
+    case.action("Navigating to TP Documenter > Economic Research", kind="navigate")
+    doc.goto_economic_research()
+    return doc
+
+
+def doc_open_wizard(case, doc):
+    case.click(doc.start_project_button, "'Start a new project' button")
+    wait_for_content(doc.project_name_input, timeout=30000)
+    # the default name is filled in asynchronously; wait until it is there
+    waited = 0
+    while waited < 15000 and not doc.project_name_input.first.input_value():
+        doc.page.wait_for_timeout(250)
+        waited += 250
+    wait_for_content(doc.choose_entities_button, timeout=20000)
+
+
+def doc_open_entities_modal(case, doc):
+    case.click(doc.choose_entities_button.first, "'Choose entities' button")
+    wait_for_content(doc.entities_update, timeout=15000)
+    wait_for_content(doc.entities_checkboxes, timeout=15000)
+
+
+def doc_create_project(case, doc, name, entities=1) -> list:
+    """Starts a Local File project, names it and picks the first `entities`
+    entities offered - the app auto-saves at that point. Returns the entity
+    names chosen (empty list if the save was not confirmed)."""
+    doc_open_wizard(case, doc)
+    case.fill(doc.project_name_input, name, "Project Name field")
+    doc_open_entities_modal(case, doc)
+    chosen = doc.entity_names()[:entities]
+    for e in chosen:
+        case.click(doc.entity_option(e), f"entity '{e}' checkbox")
+    case.click(doc.entities_update, "'Update' button")
+    doc.wait_modal_closed(15000)
+    if not doc.wait_saved():
+        return []
+    doc.wait_details_rows(len(chosen))
+    wait_for_content(doc.entities_summary, timeout=20000)
+    return chosen
+
+
+def doc_back_to_listing(case, doc):
+    case.action("Returning to the Local File project list", kind="navigate")
+    doc.goto()
+    wait_for_content(doc.table_rows, timeout=30000)
+
+
+def doc_row_action(case, doc, name, action):
+    case.click(doc.row_kebab(name), f"row menu of '{name[:40]}'")
+    case.click((doc.menu_edit if action == "Edit" else doc.menu_remove).first, f"'{action}' menu item")

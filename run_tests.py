@@ -79,11 +79,10 @@ TPA_FEATURE_PATHS = {
 # Workspace: a parent module sibling of WTA/RegBriefings/TPA (see
 # CLAUDE.md > "Parent module structure") - pages/workspace/, tests/
 # workspace/<feature>/, test_data/Workspace/<Feature>/, same shape as the
-# other three. Only Dashboard/Entities/Calendar are in scope for this
-# build (a 4th real sidebar item, "TP Documenter", was confirmed to exist
-# live but was not requested, so it is not automated - same "don't invent
-# scope" discipline as TPA's own out-of-scope Treaties/Commentary call
-# when those modules were first discovered).
+# other three. Dashboard, Entities, Calendar, TP Documenter and Drive are
+# automated. Drive lives in the sidebar's "..." overflow menu together with
+# P2 Simulator and TRM, which exist but were not requested and are not
+# automated.
 #
 # "dashboard" is already taken by the platform-level execution dashboard
 # (tests/dashboard/ - a different thing entirely, the live HEADLESS=false
@@ -94,6 +93,8 @@ WORKSPACE_FEATURE_PATHS = {
     "workspacedashboard": "tests/workspace/workspacedashboard",
     "entities": "tests/workspace/entities",
     "calendar": "tests/workspace/calendar",
+    "tpdocumenter": "tests/workspace/tpdocumenter",  # Workspace > TP Documenter
+    "drive": "tests/workspace/drive",  # Workspace > Drive (the "..." sidebar menu)
 }
 
 FEATURE_PATHS = {

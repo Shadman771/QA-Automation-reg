@@ -21,7 +21,12 @@ covers **Dashboard** (Risk Heatmap + filterable News/Alerts feed, 20
 tests), **Entities** (data grid, full create/edit/delete through the
 3-step wizard, validation, import/export, TP View and chart views, 56
 tests), and **Calendar** (custom-event create/edit/delete, validation,
-every filter, Agenda and month-grid views, 46 tests) - 122 tests in all.
+every filter, Agenda and month-grid views, 46 tests), **TP Documenter**
+(Local File project create/edit/remove through the wizard, Economic
+Research configuration create/remove, the Coming-soon sections, 43
+tests) and **Drive** (folder and file create/rename/upload/tag/download/
+delete in My Drive, the read-only TP Documents tab, 36 tests) - 201 tests
+in all.
 Its CRUD tests only touch records they create themselves
 (`WorkspaceQA_<tag>_<timestamp>`) and delete them again, on every
 environment - see

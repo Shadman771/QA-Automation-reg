@@ -107,6 +107,8 @@ OTHER_MODULE_FEATURES = {
         "Workspace Dashboard",
         "Workspace Entities",
         "Workspace Calendar",
+        "Workspace TP Documenter",
+        "Workspace Drive",
     },
 }
 

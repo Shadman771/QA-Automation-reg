@@ -89,7 +89,8 @@ python run_tests.py --feature Regbriefings      # EVERY RegBriefings feature at 
 python run_tests.py --feature Tpa               # EVERY TPA feature at once (Home, National Rules, International
                                                  # Guidelines, News, Forms, Regulations, Case Law) - nothing from WTA/RegBriefings
 
-python run_tests.py --feature Workspace         # EVERY Workspace feature at once (Dashboard, Entities, Calendar) -
+python run_tests.py --feature Workspace         # EVERY Workspace feature at once (Dashboard, Entities, Calendar,
+                                                 # TP Documenter, Drive) -
                                                  # nothing from WTA/RegBriefings/TPA
 ```
 
@@ -155,6 +156,10 @@ python run_tests.py --feature Workspacedashboard                 # Workspace > D
 python run_tests.py --feature Entities                           # Workspace > Entities (data grid + Add Entity wizard)
 python run_tests.py --feature Calendar                           # Workspace > Calendar (Agenda/Calendar toggle +
                                                                   # Create New Event modal)
+python run_tests.py --feature Tpdocumenter                       # Workspace > TP Documenter (Local File projects,
+                                                                  # Master File / CbC Report pages, Economic Research)
+python run_tests.py --feature Drive                              # Workspace > Drive (My Drive file manager +
+                                                                  # read-only TP Documents tab)
 ```
 
 ### Workspace: per-environment runs and the report
@@ -168,27 +173,42 @@ flag. To run the Workspace scope in each environment:
 # 2. Clear the cached login so the new environment gets a fresh session:
 rm -f .auth/state.json                     # PowerShell: Remove-Item .auth\state.json
 # 3. Run:
-python run_tests.py --feature Workspace                    # all 3 modules (122 tests, ~17 min headless)
+python run_tests.py --feature Workspace                    # all 5 modules (201 tests, ~40 min headless)
 python run_tests.py --feature Workspacedashboard           # Dashboard only (20 tests)
 python run_tests.py --feature Entities                     # Entities only (56 tests)
 python run_tests.py --feature Calendar                     # Calendar only (46 tests)
-python run_tests.py --feature Workspace --smoke            # critical path only (15 tests)
-python run_tests.py --feature Workspace --regression       # regression only (109 tests)
+python run_tests.py --feature Tpdocumenter                 # TP Documenter only (43 tests, ~12 min)
+python run_tests.py --feature Drive                        # Drive only (36 tests, ~9 min)
+python run_tests.py --feature Tpdocumenter --smoke         # TP Documenter critical path (7 tests)
+python run_tests.py --feature Drive --smoke                # Drive critical path (7 tests)
+python run_tests.py --feature Workspace --smoke            # critical path only (29 tests)
+python run_tests.py --feature Workspace --regression       # regression only (176 tests)
+
+# TP Documenter + Drive together, nothing else:
+python -m pytest tests/workspace/tpdocumenter tests/workspace/drive -v
+
+# One Test Case ID (works for every non-parametrized case):
+python run_tests.py --test WorkspaceDrive_26               # e.g. the upload test
+python run_tests.py --test WorkspaceDocumenter_24          # e.g. create a Local File project
 
 # One file / one group / one case (several Workspace tests are parametrized, so use pytest -k):
 python -m pytest tests/workspace/entities/test_workspace_entities_crud.py -v
 python -m pytest tests/workspace -k "crud" -v              # every create/edit/delete lifecycle
 python -m pytest tests/workspace -k "workspacecalendar_11" -v
-python -m pytest tests/workspace -k "zz_cleanup" -v        # leftover-test-data sweep only
+python -m pytest tests/workspace -k "zz_cleanup" -v        # leftover-test-data sweep only (all 4 sweeps)
+python -m pytest tests/workspace/drive -k "crud" -v        # every Drive create/rename/upload/delete test
+python -m pytest tests/workspace/tpdocumenter -k "economic_research" -v   # Economic Research tests only
 ```
 
-**Workspace test data and safety.** The CRUD tests really create, edit and delete entities and
-calendar events. Each test only touches records it created itself, named
+**Workspace test data and safety.** The CRUD tests really create, edit and delete entities,
+calendar events, TP Documenter projects and Drive folders/files (Drive uploads only a 70-byte
+PNG the test generates itself, into its own folder). Each test only touches records it created itself, named
 `WorkspaceQA_<tag>_<timestamp>`, and deletes them in a `finally` block even on failure; the last
-test of the Entities and Calendar modules (`..._99_no_test_..._left_behind`) sweeps every
-jurisdiction for the `WorkspaceQA_` prefix, deletes anything found and fails if anything was
+test of the Entities, Calendar, TP Documenter and Drive modules (`..._99_no_test_..._left_behind`)
+sweeps that module for the `WorkspaceQA_` prefix, deletes anything found and fails if anything was
 there. Pre-existing records are never edited or deleted, and nothing is ever uploaded through
-Import Entities or Multiple Events (bulk operations that cannot be undone). The same commands
+Import Entities or Multiple Events (bulk operations that cannot be undone), no TP Documenter
+documents are generated, and nothing is sent or shared. The same commands
 run on Live. If a run is killed mid-test, run the `zz_cleanup` command above to remove
 whatever it left. Each run regenerates
 `reports/automation_report.html` (auto-opened at the end; printed as a `file://` link) and
