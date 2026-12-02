@@ -140,7 +140,7 @@ pre-authenticated. `.auth/` is gitignored.
 
 ## Setup & running
 
-See [ALL_COMMANDS.md](ALL_COMMANDS.md) for every command. Quick start:
+**Setting up on a new computer (Windows or macOS, VS Code, from a ZIP)?** Follow [PROJECT_SETUP.md](PROJECT_SETUP.md) — the complete beginner-friendly walkthrough. See [ALL_COMMANDS.md](ALL_COMMANDS.md) for every command. Quick start (Windows):
 
 ```bash
 python -m venv .venv && .venv\Scripts\activate
